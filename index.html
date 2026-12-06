@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#17212b">
+<title>Мессенджер</title>
+<style>
+:root{--bg:#0e1621;--panel:#17212b;--in:#182533;--out:#2b5278;--text:#f5f5f5;--sub:#708499;--acc:#5eb5f7;--line:#0e1621;--hover:#202b36;--btn:#2b9ae0}
+@media(prefers-color-scheme:light){:root{--bg:#d6e0e8;--panel:#fff;--in:#fff;--out:#eeffde;--text:#000;--sub:#8a96a3;--acc:#3390ec;--line:#e7ebf0;--hover:#f1f3f5;--btn:#3390ec}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input,textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
+button{cursor:pointer}
+[hidden]{display:none!important}
+/* вход */
+#auth{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:var(--panel)}
+.logo{width:96px;height:96px;border-radius:50%;background:var(--btn);color:#fff;display:grid;place-items:center}
+#auth h1{font-size:26px;margin:4px 0 8px}
+#auth input{width:100%;max-width:340px;padding:14px 16px;border-radius:12px;border:1px solid var(--sub);background:var(--bg)}
+#auth input:focus{border-color:var(--acc)}
+#go{width:100%;max-width:340px;padding:14px;border-radius:12px;background:var(--btn);color:#fff;font-weight:600}
+#go:disabled{opacity:.6}
+#sw{color:var(--acc)}
+#err{color:#e5736f;min-height:20px;text-align:center}
+.note{color:var(--sub);font-size:13px;text-align:center;max-width:300px}
+/* каркас */
+#app{display:flex;height:100%;height:100dvh}
+#side{flex:1;min-width:0;background:var(--panel);display:flex;flex-direction:column}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+@media(max-width:799px){#app:not(.open) #main{display:none}#app.open #side{display:none}}
+@media(min-width:800px){#side{flex:none;width:340px;border-right:1px solid var(--line)}#back{display:none}}
+header{display:flex;align-items:center;gap:12px;height:56px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+header b{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#out{color:var(--sub);font-size:14px}
+#back{font-size:24px;color:var(--sub);width:36px;height:36px}
+.hd{display:flex;flex-direction:column;min-width:0}
+.hd b{font-size:16px;flex:none}
+#hstat{color:var(--sub);font-size:13px}
+#hstat.on{color:var(--acc)}
+/* список чатов */
+.search{padding:8px 12px}
+#q{width:100%;padding:10px 16px;border-radius:20px;background:var(--bg)}
+#list{flex:1;overflow-y:auto}
+.hint{padding:24px;text-align:center;color:var(--sub)}
+.row{display:flex;align-items:center;gap:12px;padding:8px 12px;cursor:pointer}
+.row:hover,.row.act{background:var(--hover)}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:600;color:#fff;flex:none}
+.av.sm{width:40px;height:40px;font-size:17px}
+.mid{flex:1;min-width:0;display:flex;flex-direction:column}
+.mid b,.sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--sub);font-size:15px}
+.rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;color:var(--sub);font-size:12px}
+.badge{background:var(--btn);color:#fff;border-radius:11px;min-width:22px;height:22px;padding:0 6px;display:grid;place-items:center;font-style:normal;font-size:13px}
+/* чат */
+#empty{margin:auto;background:#0004;color:#fff;padding:4px 14px;border-radius:14px;font-size:14px}
+#chat{display:flex;flex-direction:column;height:100%;min-height:0}
+#msgs{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column}
+.day{align-self:center;background:#0004;color:#fff;font-size:13px;padding:2px 10px;border-radius:12px;margin:8px 0}
+.msg{max-width:min(80%,520px);padding:6px 10px 5px;border-radius:14px;margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.in{align-self:flex-start;background:var(--in);border-bottom-left-radius:4px}
+.msg.out{align-self:flex-end;background:var(--out);border-bottom-right-radius:4px}
+.msg small{float:right;margin:8px 0 0 10px;font-size:11px;opacity:.65;white-space:nowrap}
+.tk{color:var(--acc);opacity:1}
+#bar{display:flex;align-items:flex-end;gap:8px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);flex:none}
+#inp{flex:1;resize:none;max-height:120px;padding:10px 16px;border-radius:20px;background:var(--bg);line-height:1.3}
+#send{width:44px;height:44px;border-radius:50%;background:var(--btn);color:#fff;display:grid;place-items:center;flex:none}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="logo"><svg width="44" height="44" viewBox="0 0 24 24"><path fill="currentColor" d="M2.5 11.3 21 3.6l-3.7 17-5.1-4.8-2.9 3.2-.4-5.3z"/></svg></div>
+  <h1>Мессенджер</h1>
+  <input id="un" placeholder="Username (латиницей)" autocapitalize="none" autocomplete="username">
+  <input id="nm" placeholder="Ваше имя" hidden>
+  <input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">
+  <div id="err"></div>
+  <button id="go"></button>
+  <button id="sw"></button>
+  <p class="note">Бесплатный сервер может «просыпаться» до минуты — просто подождите.</p>
+</div>
+
+<div id="app" hidden>
+  <section id="side">
+    <header><b id="title">Подключение…</b><button id="out">Выйти</button></header>
+    <div class="search"><input id="q" placeholder="Поиск по @username" autocomplete="off" autocapitalize="none"></div>
+    <div id="list"></div>
+  </section>
+  <section id="main">
+    <div id="empty">Выберите, кому написать</div>
+    <div id="chat" hidden>
+      <header>
+        <button id="back">←</button>
+        <div id="hav"></div>
+        <div class="hd"><b id="hname"></b><span id="hstat"></span></div>
+      </header>
+      <div id="msgs"></div>
+      <div id="bar">
+        <textarea id="inp" rows="1" placeholder="Сообщение"></textarea>
+        <button id="send" aria-label="Отправить"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M2.5 11.3 21 3.6l-3.7 17-5.1-4.8-2.9 3.2-.4-5.3z"/></svg></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SERVER = ''; // для APK: адрес сервера на Render, например 'https://my-chat.onrender.com'
+const API = SERVER || location.origin;
+const $ = id => document.getElementById(id);
+const COLORS = ['#e17076', '#faa774', '#a695e7', '#7bc862', '#6ec9cb', '#65aadd', '#ee7aae'];
+let token = localStorage.getItem('token'), me = JSON.parse(localStorage.getItem('me') || 'null');
+let sock, chats = [], cur = null, msgs = [], reg = false, typingT, searchT, lastTyping = 0;
+const online = new Set();
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const hm = d => new Date(d).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+const dmy = d => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'long' });
+const avatar = (u, cls) => { const a = el('div', cls || 'av', (u.name || u.username || '?')[0].toUpperCase()); a.style.background = COLORS[u.id % 7]; return a; };
+
+async function api(path, body) {
+  const r = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: body && JSON.stringify(body)
+  }).catch(() => { throw new Error('Нет связи с сервером. Если он спал — подождите минуту и повторите'); });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error('auth'); }
+  if (!r.ok) throw new Error(j.error || (r.status >= 500 ? 'Сервер просыпается, повторите через минуту' : 'Ошибка'));
+  return j;
+}
+
+function logout() { try { sock && sock.disconnect(); } catch (e) {} localStorage.clear(); location.reload(); }
+
+/* ---------- вход ---------- */
+function authUI() {
+  $('nm').hidden = !reg;
+  $('go').textContent = reg ? 'Создать аккаунт' : 'Войти';
+  $('sw').textContent = reg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация';
+}
+$('sw').onclick = () => { reg = !reg; authUI(); };
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
+$('go').onclick = async () => {
+  $('err').textContent = '';
+  $('go').disabled = true; $('go').textContent = 'Подключение…';
+  try {
+    const r = await api('/api/' + (reg ? 'register' : 'login'), { username: $('un').value, name: $('nm').value, password: $('pw').value });
+    token = r.token; me = r.user;
+    localStorage.setItem('token', token); localStorage.setItem('me', JSON.stringify(me));
+    start();
+  } catch (e) { $('err').textContent = e.message; }
+  $('go').disabled = false; authUI();
+};
+
+/* ---------- запуск и сокет ---------- */
+function start() {
+  $('auth').hidden = true; $('app').hidden = false;
+  loadChats().catch(() => {});
+  loadSocket();
+}
+function loadSocket() {
+  if (window.io) return connect();
+  const s = el('script'); s.src = API + '/socket.io/socket.io.js';
+  s.onload = connect;
+  s.onerror = () => { s.remove(); setTimeout(loadSocket, 3000); };
+  document.head.append(s);
+}
+const setConn = ok => { $('title').textContent = ok ? 'Чаты' : 'Подключение…'; };
+function connect() {
+  sock = io(API, { auth: { token } });
+  sock.on('connect', () => { setConn(true); loadChats(); if (cur) loadMsgs(); });
+  sock.on('disconnect', () => setConn(false));
+  sock.on('connect_error', e => { setConn(false); if (e.message === 'auth') logout(); });
+  sock.on('msg', onMsg);
+  sock.on('typing', ({ from }) => {
+    if (cur && cur.id === from) { status('печатает…'); clearTimeout(typingT); typingT = setTimeout(() => status(), 3000); }
+  });
+  sock.on('read', ({ by, ids }) => {
+    if (cur && cur.id === by) { msgs.forEach(m => { if (ids.includes(m.id)) m.read_at = 1; }); drawMsgs(); }
+    loadChats();
+  });
+  sock.on('presence', p => {
+    p.online ? online.add(p.id) : online.delete(p.id);
+    if (cur && cur.id === p.id) { if (p.last_seen) cur.last_seen = p.last_seen; status(); }
+  });
+}
+function onMsg(m) {
+  const peer = m.from_id === me.id ? m.to_id : m.from_id;
+  if (cur && cur.id === peer) { msgs.push(m); drawMsgs(); markRead(); }
+  loadChats();
+}
+
+/* ---------- список чатов ---------- */
+async function loadChats() { chats = await api('/api/chats'); if (!$('q').value.trim()) drawList(); }
+function drawList(found) {
+  const L = $('list'); L.textContent = '';
+  const items = found || chats;
+  if (!items.length) L.append(el('div', 'hint', found ? 'Никого не найдено' : 'Пока нет чатов. Найдите человека по @username в поиске выше.'));
+  for (const c of items) {
+    const row = el('div', 'row' + (cur && cur.id === c.id ? ' act' : ''));
+    const mid = el('div', 'mid');
+    mid.append(el('b', '', c.name), el('span', 'sub', found ? '@' + c.username : (c.from_id === me.id ? 'Вы: ' : '') + c.text));
+    row.append(avatar(c), mid);
+    if (!found) {
+      const r = el('div', 'rt'); r.append(el('small', '', hm(c.created_at)));
+      if (c.unread) r.append(el('i', 'badge', c.unread));
+      row.append(r);
+    }
+    row.onclick = () => openChat(c);
+    L.append(row);
+  }
+}
+$('q').oninput = e => {
+  clearTimeout(searchT);
+  const v = e.target.value.trim();
+  if (!v) return drawList();
+  searchT = setTimeout(async () => {
+    try { const r = await api('/api/users?q=' + encodeURIComponent(v)); if ($('q').value.trim() === v) drawList(r); } catch (e) {}
+  }, 250);
+};
+
+/* ---------- чат ---------- */
+async function openChat(u) {
+  if (!$('app').classList.contains('open')) history.pushState({}, '');
+  cur = { id: u.id, username: u.username, name: u.name };
+  $('app').classList.add('open'); $('empty').hidden = true; $('chat').hidden = false;
+  $('hname').textContent = u.name; $('hav').replaceChildren(avatar(u, 'av sm'));
+  $('msgs').textContent = ''; msgs = []; status('');
+  $('q').value = ''; drawList();
+  try { await loadMsgs(); } catch (e) {}
+}
+function closeChat() {
+  cur = null; $('app').classList.remove('open'); $('chat').hidden = true; $('empty').hidden = false; drawList();
+}
+async function loadMsgs() {
+  const id = cur.id, r = await api('/api/messages/' + id);
+  if (!cur || cur.id !== id) return; // уже открыли другой чат
+  r.online ? online.add(id) : online.delete(id);
+  cur.last_seen = r.user.last_seen; msgs = r.messages;
+  status(); drawMsgs(); markRead();
+}
+function markRead() {
+  if (!cur || !sock || document.hidden || !msgs.some(m => m.from_id === cur.id && !m.read_at)) return;
+  sock.emit('read', { from: cur.id }, loadChats);
+  msgs.forEach(m => { if (m.from_id === cur.id) m.read_at = 1; });
+}
+function status(t) {
+  if (!cur) return;
+  const on = online.has(cur.id);
+  $('hstat').textContent = t || (on ? 'в сети' : cur.last_seen
+    ? 'был(а) ' + new Date(cur.last_seen).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  $('hstat').className = t || on ? 'on' : '';
+}
+function drawMsgs() {
+  const box = $('msgs'), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+  box.textContent = '';
+  let d = '';
+  for (const m of msgs) {
+    const dd = dmy(m.created_at);
+    if (dd !== d) { d = dd; box.append(el('div', 'day', dd)); }
+    const mine = m.from_id === me.id, b = el('div', 'msg ' + (mine ? 'out' : 'in'), m.text);
+    const t = el('small', '', hm(m.created_at));
+    if (mine) t.append(' ', el('span', m.read_at ? 'tk' : '', m.read_at ? '✓✓' : '✓'));
+    b.append(t); box.append(b);
+  }
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+function send() {
+  const t = $('inp').value.trim();
+  if (!t || !cur || !sock) return;
+  sock.emit('msg', { to: cur.id, text: t });
+  $('inp').value = ''; $('inp').style.height = '';
+}
+$('send').onmousedown = e => e.preventDefault(); // не закрывать клавиатуру
+$('send').onclick = send;
+$('inp').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); }
+};
+$('inp').oninput = e => {
+  const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+  if (cur && sock && Date.now() - lastTyping > 2500) { lastTyping = Date.now(); sock.emit('typing', { to: cur.id }); }
+};
+$('back').onclick = () => history.back();
+$('out').onclick = logout;
+window.onpopstate = closeChat;
+document.onvisibilitychange = markRead;
+
+authUI();
+if (token && me) start();
+</script>
+</body>
+</html>
